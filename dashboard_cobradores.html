@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Cobradores — Liberación de Saldo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --panel: #111827;
+    --border: #1e2d40;
+    --accent: #00e5ff;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -10%, rgba(0,229,255,0.07) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.02) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.02) 40px);
+  }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .title-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 4vw, 48px);
+    letter-spacing: 3px;
+    color: var(--accent);
+    line-height: 1;
+    text-shadow: 0 0 30px rgba(0,229,255,0.35);
+  }
+
+  .title-block p { font-size: 12px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+
+  .meta-pill {
+    background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(0,229,255,0.05));
+    border: 1px solid rgba(0,229,255,0.3);
+    border-radius: 12px;
+    padding: 12px 24px;
+    text-align: right;
+  }
+  .meta-pill .label { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+  .meta-pill .value { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--accent); letter-spacing: 2px; line-height: 1.1; }
+
+  /* FILTER PANEL */
+  .filter-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-bottom: 28px;
+  }
+
+  .filter-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .filter-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+  .filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+  .btn-accent { border-color: rgba(0,229,255,0.4); color: var(--accent); background: rgba(0,229,255,0.08); }
+  .btn-accent:hover { background: rgba(0,229,255,0.16); }
+  .btn-red { border-color: rgba(239,68,68,0.4); color: var(--red); background: rgba(239,68,68,0.07); }
+  .btn-red:hover { background: rgba(239,68,68,0.14); }
+
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-wrap input {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 10px 16px 10px 42px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: rgba(0,229,255,0.4); }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+
+  .quick-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+
+  .qbtn {
+    font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: all 0.15s; font-family: 'DM Sans', sans-serif;
+  }
+  .qbtn:hover { background: rgba(255,255,255,0.07); color: var(--text); }
+  .qbtn-green.active { background: rgba(34,197,94,0.12); color: var(--green); border-color: rgba(34,197,94,0.35); }
+  .qbtn-yellow.active { background: rgba(245,158,11,0.12); color: var(--yellow); border-color: rgba(245,158,11,0.35); }
+  .qbtn-red.active { background: rgba(239,68,68,0.10); color: var(--red); border-color: rgba(239,68,68,0.3); }
+  .qbtn-blue.active { background: rgba(0,229,255,0.10); color: var(--accent); border-color: rgba(0,229,255,0.3); }
+
+  .chips-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .chip {
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 6px 14px 6px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .chip:hover { border-color: rgba(0,229,255,0.3); background: rgba(0,229,255,0.06); }
+  .chip.active { border-color: rgba(0,229,255,0.5); background: rgba(0,229,255,0.12); }
+
+  .chip-check {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0; font-size: 9px;
+  }
+  .chip.active .chip-check { background: var(--accent); border-color: var(--accent); color: #000; }
+
+  .chip-name { font-size: 11.5px; font-weight: 500; color: var(--muted); transition: color 0.15s; white-space: nowrap; }
+  .chip.active .chip-name { color: var(--text); }
+  .chip-pct { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 0.5px; }
+
+  .filter-status { font-size: 11px; color: var(--muted); margin-top: 12px; }
+  .filter-status span { color: var(--accent); font-weight: 600; }
+
+  /* KPIs */
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 14px; margin-bottom: 28px; }
+
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; position: relative;
+    overflow: hidden; transition: transform 0.2s, border-color 0.2s;
+  }
+  .kpi:hover { transform: translateY(-2px); border-color: rgba(0,229,255,0.25); }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent-kpi, var(--accent)); border-radius: 14px 14px 0 0; }
+  .kpi .kpi-label { font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .kpi .kpi-value { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 1px; line-height: 1; }
+  .kpi .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  /* Chart */
+  .chart-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px 16px; margin-bottom: 28px; }
+  .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .chart-title { font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  .bars-container { display: flex; flex-direction: column; gap: 12px; }
+
+  .bar-row {
+    display: grid; grid-template-columns: 200px 1fr 90px;
+    align-items: center; gap: 14px;
+    animation: fadeSlide 0.4s ease both;
+  }
+  @keyframes fadeSlide { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:translateX(0); } }
+
+  .bar-name { font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+  .bar-name small { display: block; font-size: 10px; color: var(--muted); font-weight: 300; }
+
+  .bar-track { position: relative; height: 32px; background: rgba(255,255,255,0.04); border-radius: 6px; overflow: visible; }
+
+  .bar-fill {
+    height: 100%; border-radius: 6px; position: relative;
+    transition: width 0.8s cubic-bezier(.22,1,.36,1); min-width: 4px;
+  }
+  .bar-fill::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(255,255,255,0.15) 0%,transparent 100%); border-radius:6px; }
+
+  .meta-line { position:absolute; top:-6px; bottom:-6px; width:2px; background:rgba(0,229,255,0.7); z-index:10; border-radius:2px; }
+  .meta-line::after { content:'META'; position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:8px; letter-spacing:1px; color:var(--accent); white-space:nowrap; font-weight:700; }
+
+  .bar-pct { font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:1px; text-align:right; }
+  .bar-pct small { font-family:'DM Sans',sans-serif; font-size:10px; font-weight:400; color:var(--muted); display:block; line-height:1; }
+
+  .axis-row { display:grid; grid-template-columns:200px 1fr 90px; gap:14px; margin-top:12px; }
+  .axis-track { position:relative; height:16px; }
+  .axis-tick { position:absolute; font-size:9px; color:var(--muted); transform:translateX(-50%); top:0; }
+
+  .empty-state { text-align:center; padding:40px 20px; color:var(--muted); font-size:13px; }
+
+  /* Table */
+  .table-wrap { background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:24px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  thead th { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); padding:8px 12px; text-align:right; border-bottom:1px solid var(--border); }
+  thead th:first-child { text-align:left; }
+  tbody tr { border-bottom:1px solid rgba(255,255,255,0.03); transition:background 0.15s; }
+  tbody tr:hover { background:rgba(255,255,255,0.03); }
+  tbody td { padding:11px 12px; text-align:right; color:var(--text); }
+  tbody td:first-child { text-align:left; font-weight:500; }
+  .badge { display:inline-block; padding:3px 8px; border-radius:99px; font-size:11px; font-weight:700; font-family:'Bebas Neue',sans-serif; letter-spacing:1px; }
+  .badge-over  { background:rgba(34,197,94,0.15);  color:var(--green);  border:1px solid rgba(34,197,94,0.3); }
+  .badge-near  { background:rgba(245,158,11,0.15); color:var(--yellow); border:1px solid rgba(245,158,11,0.3); }
+  .badge-under { background:rgba(239,68,68,0.12);  color:var(--red);    border:1px solid rgba(239,68,68,0.25); }
+  tfoot td { padding:12px 12px 4px; font-weight:700; font-size:12px; border-top:1px solid var(--border); text-align:right; }
+  tfoot td:first-child { text-align:left; }
+
+  @media (max-width: 640px) {
+    .bar-row { grid-template-columns: 120px 1fr 65px; }
+    .axis-row { grid-template-columns: 120px 1fr 65px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>Dashboard Cobradores</h1>
+    <p>Liberación de saldo · Seguimiento de meta</p>
+  </div>
+  <div class="meta-pill">
+    <div class="label">Meta Liberación</div>
+    <div class="value">24,01 %</div>
+  </div>
+</header>
+
+<!-- FILTER PANEL -->
+<div class="filter-panel">
+  <div class="filter-top">
+    <span class="filter-label">🔍 Filtrar Cobradores</span>
+    <div class="filter-actions">
+      <button class="btn btn-accent" onclick="selectAll()">Todos</button>
+      <button class="btn btn-red" onclick="clearAll()">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="searchInput" placeholder="Buscar cobrador por nombre…" oninput="buildChips()">
+  </div>
+
+  <div class="quick-filters">
+    <span style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-right:4px">Acceso rápido:</span>
+    <button class="qbtn qbtn-green" id="qover"   onclick="quickFilter('over',   this)">✓ Sobre meta</button>
+    <button class="qbtn qbtn-yellow" id="qnear"  onclick="quickFilter('near',   this)">~ Cerca meta</button>
+    <button class="qbtn qbtn-red"   id="qunder"  onclick="quickFilter('under',  this)">✗ Bajo meta</button>
+    <button class="qbtn qbtn-blue"  id="qtop5"   onclick="quickFilter('top5',   this)">Top 5</button>
+    <button class="qbtn qbtn-blue"  id="qbot5"   onclick="quickFilter('bot5',   this)">Bottom 5</button>
+  </div>
+
+  <div class="chips-grid" id="chipsGrid"></div>
+  <div class="filter-status" id="filterStatus"></div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-row" id="kpiRow"></div>
+
+<!-- Chart -->
+<div class="chart-wrap">
+  <div class="chart-header">
+    <span class="chart-title">% Liberación por Cobrador</span>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>Sobre meta</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Cerca</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Bajo meta</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(0,229,255,0.6);width:2px;height:10px;border-radius:1px"></div>Meta 24,01%</div>
+    </div>
+  </div>
+  <div class="bars-container" id="barsContainer"></div>
+  <div class="axis-row"><div></div><div class="axis-track" id="axisTrack"></div><div></div></div>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Cobrador</th>
+        <th>Saldo Inicial</th>
+        <th>Saldo Deteriora</th>
+        <th>Saldo Contiene</th>
+        <th>Saldo Libera</th>
+        <th>% Libera</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+    <tfoot id="tableFoot"></tfoot>
+  </table>
+</div>
+
+<script>
+const META = 24.01;
+
+const raw = [
+  { nombre: "QUINONEZ AYALA\nJEFFERSON JAVIER",     ini: 140478.09, det: 7617.19,   con: 118887.09, lib: 13973.81, pct: 9.95 },
+  { nombre: "MORAN BARROS\nGABRIEL EPIFANIO",        ini: 97914.65,  det: 8444.33,   con: 79765.77,  lib: 9704.55,  pct: 9.91 },
+  { nombre: "CARRANZA JIMENEZ\nFRANKLIN GEOVANNY",   ini: 143896.12, det: 7594.21,   con: 122250.79, lib: 14051.12, pct: 9.76 },
+  { nombre: "MOSQUERA MEDINA\nHECTOR DANIEL",        ini: 112769.86, det: 11809.05,  con: 90324.78,  lib: 10636.03, pct: 9.43 },
+  { nombre: "OLAYA ACURIO\nJOSE GABRIEL",            ini: 154724.31, det: 17367.38,  con: 126029.86, lib: 11327.07, pct: 7.32 },
+  { nombre: "ORTEGA URGILES\nCELIO ISAIAS",          ini: 153454.49, det: 13603.12,  con: 129857.12, lib: 9994.25,  pct: 6.51 },
+  { nombre: "AGUILAR CONTRERAS\nBYRON LUIS",         ini: 132520.99, det: 15714.66,  con: 109426.93, lib: 7379.40,  pct: 5.57 },
+  { nombre: "GONZALEZ CORTEZ\nADOLFO MODESTO",       ini: 204956.94, det: 29527.78,  con: 166732.36, lib: 8696.80,  pct: 4.24 },
+  { nombre: "CHAVEZ GOMEZCUELLO\nMARIO JAVIER",      ini: 248144.05, det: 21482.70,  con: 216319.44, lib: 10341.91, pct: 4.17 },
+  { nombre: "MENDOZA JIMENEZ\nVICTOR DARIO",         ini: 189438.72, det: 17866.08,  con: 165032.83, lib: 6539.81,  pct: 3.45 },
+  { nombre: "MILLAN CARVAJAL\nRAFAEL ENRIQUE",       ini: 208522.20, det: 20193.42,  con: 181421.53, lib: 6907.25,  pct: 3.31 },
+  { nombre: "GUILLERMO MONTANO\nLUIS AGUSTIN",       ini: 202438.64, det: 14490.90,  con: 182270.78, lib: 5676.96,  pct: 2.80 },
+  { nombre: "VILLARREAL NAVARRETE\nFAUSTO ALBERTO",  ini: 172232.32, det: 12370.40,  con: 156168.93, lib: 3692.99,  pct: 2.14 },
+];
+
+const data = [...raw].sort((a,b) => b.pct - a.pct);
+let selected = new Set(data.map(d => d.nombre));
+
+function color(pct) {
+  if (pct >= META) return '#22c55e';
+  if (pct >= META * 0.5) return '#f59e0b';
+  return '#ef4444';
+}
+
+function badge(pct) {
+  if (pct >= META) return '<span class="badge badge-over">Sobre meta</span>';
+  if (pct >= META * 0.5) return '<span class="badge badge-near">Cerca</span>';
+  return '<span class="badge badge-under">Bajo meta</span>';
+}
+
+function fmt(n) {
+  return '$' + n.toLocaleString('es-EC', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function buildChips() {
+  const grid = document.getElementById('chipsGrid');
+  grid.innerHTML = '';
+  const search = document.getElementById('searchInput').value.toLowerCase().trim();
+
+  data.forEach(d => {
+    const parts = d.nombre.split('\n');
+    const fullName = (parts[0] + ' ' + (parts[1]||'')).toLowerCase();
+    if (search && !fullName.includes(search)) return;
+
+    const isActive = selected.has(d.nombre);
+    const c = color(d.pct);
+
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (isActive ? ' active' : '');
+    chip.innerHTML = `
+      <div class="chip-check">${isActive ? '✓' : ''}</div>
+      <span class="chip-name">${parts[0]}</span>
+      <span class="chip-pct" style="color:${c}">${d.pct.toFixed(2)}%</span>
+    `;
+    chip.addEventListener('click', () => {
+      clearQuickBtns();
+      if (selected.has(d.nombre)) selected.delete(d.nombre);
+      else selected.add(d.nombre);
+      buildChips();
+      render();
+    });
+    grid.appendChild(chip);
+  });
+
+  // Status
+  const n = selected.size;
+  const total = data.length;
+  const status = document.getElementById('filterStatus');
+  if (n === 0) status.innerHTML = `<span style="color:var(--red)">Ningún cobrador seleccionado</span>`;
+  else if (n === total) status.innerHTML = `Mostrando <span>todos los ${total} cobradores</span>`;
+  else status.innerHTML = `Mostrando <span>${n}</span> de ${total} cobradores`;
+}
+
+function clearQuickBtns() {
+  document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
+}
+
+function selectAll() {
+  selected = new Set(data.map(d => d.nombre));
+  clearQuickBtns();
+  document.getElementById('searchInput').value = '';
+  buildChips(); render();
+}
+
+function clearAll() {
+  selected.clear();
+  clearQuickBtns();
+  buildChips(); render();
+}
+
+function quickFilter(type, btn) {
+  clearQuickBtns();
+  btn.classList.add('active');
+  document.getElementById('searchInput').value = '';
+  const sorted = [...data];
+
+  let targets = [];
+  if (type === 'over')  targets = data.filter(d => d.pct >= META);
+  if (type === 'near')  targets = data.filter(d => d.pct >= META*0.5 && d.pct < META);
+  if (type === 'under') targets = data.filter(d => d.pct < META*0.5);
+  if (type === 'top5')  targets = sorted.slice(0, 5);
+  if (type === 'bot5')  targets = sorted.slice(-5);
+
+  selected = new Set(targets.map(d => d.nombre));
+  buildChips(); render();
+}
+
+function render() {
+  const filtered = data.filter(d => selected.has(d.nombre));
+
+  // KPIs
+  const kpiRow = document.getElementById('kpiRow');
+  kpiRow.innerHTML = '';
+  if (filtered.length > 0) {
+    const sobre = filtered.filter(d => d.pct >= META).length;
+    const cerca  = filtered.filter(d => d.pct >= META*0.5 && d.pct < META).length;
+    const bajo   = filtered.filter(d => d.pct < META*0.5).length;
+    const tLib   = filtered.reduce((s,d)=>s+d.lib, 0);
+    const tIni   = filtered.reduce((s,d)=>s+d.ini, 0);
+    const avgPct = tIni > 0 ? (tLib/tIni*100) : 0;
+    const mejor  = filtered[0];
+
+    [
+      { label:'Cobradores',       val: filtered.length,          sub:'seleccionados',     color:'#00e5ff' },
+      { label:'Sobre Meta',       val: sobre,                    sub:`≥ ${META}%`,         color:'#22c55e' },
+      { label:'Cerca de Meta',    val: cerca,                    sub:`≥ ${(META*0.5).toFixed(1)}%`, color:'#f59e0b' },
+      { label:'Bajo Meta',        val: bajo,                     sub:`< ${(META*0.5).toFixed(1)}%`, color:'#ef4444' },
+      { label:'Mayor Liberación', val: mejor.pct.toFixed(2)+'%', sub: mejor.nombre.split('\n')[0], color:'#22c55e' },
+      { label:'% Prom. Selección',val: avgPct.toFixed(2)+'%',   sub:'vs meta 24,01%',    color: avgPct>=META?'#22c55e':'#f59e0b' },
+    ].forEach(k => {
+      kpiRow.innerHTML += `
+        <div class="kpi" style="--accent-kpi:${k.color}">
+          <div class="kpi-label">${k.label}</div>
+          <div class="kpi-value" style="color:${k.color}">${k.val}</div>
+          <div class="kpi-sub">${k.sub}</div>
+        </div>`;
+    });
+  }
+
+  // Bars
+  const container = document.getElementById('barsContainer');
+  container.innerHTML = '';
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-state">Sin cobradores seleccionados.<br>Usa los filtros de arriba para mostrar datos.</div>';
+    document.getElementById('tableBody').innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">Sin datos seleccionados</td></tr>';
+    document.getElementById('tableFoot').innerHTML = '';
+    document.getElementById('axisTrack').innerHTML = '';
+    return;
+  }
+
+  const maxPct = Math.max(META * 1.12, filtered[0].pct * 1.06);
+  const metaLeft = (META / maxPct) * 100;
+
+  filtered.forEach((d, i) => {
+    const wPct = (d.pct / maxPct) * 100;
+    const parts = d.nombre.split('\n');
+    const c = color(d.pct);
+
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.style.animationDelay = (i * 45) + 'ms';
+    row.innerHTML = `
+      <div class="bar-name">${parts[0]}<small>${parts[1]||''}</small></div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:0%;background:linear-gradient(90deg,${c}bb,${c});box-shadow:0 0 10px ${c}44" data-w="${wPct}"></div>
+        <div class="meta-line" style="left:${metaLeft}%"></div>
+      </div>
+      <div class="bar-pct" style="color:${c}">${d.pct.toFixed(2)}%<small>libera</small></div>
+    `;
+    container.appendChild(row);
+  });
+
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(el => { el.style.width = el.dataset.w + '%'; });
+  }, 80);
+
+  // Axis
+  const axisTrack = document.getElementById('axisTrack');
+  axisTrack.innerHTML = '';
+  [0,5,10,15,20,25].forEach(t => {
+    const left = (t/maxPct)*100;
+    if (left <= 100) axisTrack.innerHTML += `<span class="axis-tick" style="left:${left}%">${t}%</span>`;
+  });
+
+  // Table
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  filtered.forEach(d => {
+    const parts = d.nombre.split('\n');
+    tbody.innerHTML += `
+      <tr>
+        <td><b>${parts[0]}</b><br><span style="font-size:10px;color:var(--muted)">${parts[1]||''}</span></td>
+        <td>${fmt(d.ini)}</td>
+        <td>${fmt(d.det)}</td>
+        <td>${fmt(d.con)}</td>
+        <td>${fmt(d.lib)}</td>
+        <td style="color:${color(d.pct)};font-weight:700">${d.pct.toFixed(2)}%</td>
+        <td>${badge(d.pct)}</td>
+      </tr>`;
+  });
+
+  const tIni = filtered.reduce((s,d)=>s+d.ini,0);
+  const tDet = filtered.reduce((s,d)=>s+d.det,0);
+  const tCon = filtered.reduce((s,d)=>s+d.con,0);
+  const tLib = filtered.reduce((s,d)=>s+d.lib,0);
+  const tPct = tIni > 0 ? (tLib/tIni*100) : 0;
+
+  document.getElementById('tableFoot').innerHTML = `
+    <tr>
+      <td>SUBTOTAL SELECCIÓN (${filtered.length})</td>
+      <td>${fmt(tIni)}</td>
+      <td>${fmt(tDet)}</td>
+      <td>${fmt(tCon)}</td>
+      <td>${fmt(tLib)}</td>
+      <td style="color:${color(tPct)};font-family:'Bebas Neue',sans-serif;font-size:15px">${tPct.toFixed(2)}%</td>
+      <td>${badge(tPct)}</td>
+    </tr>`;
+}
+
+buildChips();
+render();
+</script>
+</body>
+</html>
